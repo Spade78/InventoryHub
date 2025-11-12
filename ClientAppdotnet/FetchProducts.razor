@@ -1,0 +1,58 @@
+@page "/fetchproducts"
+@using ClientAppdotnet.Services
+@inject ProductService ProductService
+
+<h3>Product List</h3>
+
+@if (isLoading)
+{
+    <p>Loading products...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (products?.Any() == true)
+{
+    <ul>
+        @foreach (var product in products)
+        {
+            <li>
+                <strong>@product.Name</strong> - @product.Price.ToString("C")
+                <br />
+                <small>Stock: @product.Stock | Category: @product.Category?.Name</small>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p>No products found.</p>
+}
+
+@code {
+    private List<Product>? products;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+            products = await ProductService.GetProductsAsync(cts.Token);
+
+            if (products == null)
+                errorMessage = "The server returned no data.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
